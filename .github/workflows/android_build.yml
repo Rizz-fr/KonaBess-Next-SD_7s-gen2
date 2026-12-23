@@ -69,6 +69,17 @@ jobs:
           echo "No SIGNING_KEY secret found. Release build might be unsigned."
         fi
 
+    - name: Create debug keystore when no signing secret is set
+      if: github.event_name == 'push'
+      run: |
+        if [ -z "${{ secrets.SIGNING_KEY }}" ]; then
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+        fi
+
     - name: Build Release APK
       if: github.event_name == 'push'
       run: |
