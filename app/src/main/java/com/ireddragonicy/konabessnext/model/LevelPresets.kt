@@ -177,6 +177,16 @@ object LevelPresets {
      * Model-name patterns mapped to their preset.
      * Checked in order — first match wins. More specific patterns come first.
      */
+    /** Snapdragon 7s Gen 2 (SM7435 / Parrot, Adreno 710). Declared before MODEL_PATTERNS on purpose. */
+    private val SM7435_REGEX = Regex("""(?i)(SM7435|Adreno\s?710)""")
+
+    /** Speed bin with the working table for SM7435 (bin index 5 in the stock garnet DTS, 962 MHz top). */
+    const val SM7435_RECOMMENDED_SPEED_BIN = 198L
+
+    /** True if any of the given names identifies an SM7435 / Adreno 710 device. */
+    fun isSm7435(vararg names: String?): Boolean =
+        names.any { !it.isNullOrBlank() && SM7435_REGEX.containsMatchIn(it) }
+
     private val MODEL_PATTERNS: List<Pair<Regex, String>> = listOf(
         // Alor — unique layout, must match before generic "Sun/Canoe"
         Regex("""(?i)\bAlor\b""") to "alor_480",
@@ -192,6 +202,8 @@ object LevelPresets {
         Regex("""(?i)\b(Kalama|Tuna)\b""") to "kalama_480",
         // Lahaina — legacy super_turbo naming at 464
         Regex("""(?i)\bLahaina\b""") to "lahaina_464",
+        // Snapdragon 7s Gen 2 (SM7435 / Parrot, Adreno 710): 416-level table
+        SM7435_REGEX to "standard_416",
         // Known 416-level chipsets by codename
         Regex("""(?i)\b(kona|msmnile|Lito|Lagoon|Shima|Yupik|Waipio|Cape|Diwali|Ukee|Montague|Parrot|Ravelin)\b""") to "standard_416",
     )

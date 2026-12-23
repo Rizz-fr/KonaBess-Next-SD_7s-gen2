@@ -35,7 +35,9 @@ data class DtsScanResult(
     val detectedProperties: List<String> = emptyList(),
     val gpuNodeName: String? = null, 
     val gpuModel: String? = null, 
-    val chipId: String? = null
+    val chipId: String? = null,
+    /** qcom,speed-bin value of each power-level bin, in DTS order (-1 if absent). */
+    val binSpeedBins: List<Long> = emptyList()
 )
 
 object DtsScanner {
@@ -106,6 +108,10 @@ object DtsScanner {
             else -> "UNKNOWN"
         }
         val binCount = binNodes.size
+        val binSpeedBins = binNodes.map { bin ->
+            bin.getProperty("qcom,speed-bin")?.originalValue
+                ?.let { DtboDomainUtils.extractSingleLong(it) } ?: -1L
+        }
 
         // 4. Level Counting & Property Detection
         var maxLevelValue = 0
@@ -187,7 +193,8 @@ object DtsScanner {
             detectedProperties = detectedProperties.toList().sorted(),
             gpuNodeName = gpuNodeName,
             gpuModel = gpuModel,
-            chipId = chipId
+            chipId = chipId,
+            binSpeedBins = binSpeedBins
         )
     }
 
@@ -205,8 +212,14 @@ object DtsScanner {
     }
 
     fun toChipDefinition(result: DtsScanResult): ChipDefinition {
+        val isSm7435 = LevelPresets.isSm7435(result.detectedModel, result.gpuModel)
         val binDescriptions = if (result.binCount > 1) {
-            (0 until result.binCount).associate { i -> i to "Speed Bin $i" }
+            (0 until result.binCount).associate { i ->
+                val speedBin = result.binSpeedBins.getOrNull(i)?.takeIf { it >= 0 }
+                val base = if (speedBin != null) "Speed Bin $i (speed-bin $speedBin)" else "Speed Bin $i"
+                val recommended = isSm7435 && speedBin == LevelPresets.SM7435_RECOMMENDED_SPEED_BIN
+                i to if (recommended) "$base - recommended" else base
+            }
         } else null
 
         // Crucial distinction: if it's NOT an OPP table, ignore the separate voltage table screen
@@ -221,7 +234,10 @@ object DtsScanner {
             voltTablePattern = result.voltageTablePattern,
             strategyType = result.recommendedStrategy,
             levelCount = result.levelCount,
-            levelPreset = LevelPresets.inferPreset(result.detectedModel, result.levelCount),
+            levelPreset = LevelPresets.inferPreset(
+                result.detectedModel?.takeIf { it.isNotBlank() } ?: result.gpuModel,
+                result.levelCount
+            ),
             binDescriptions = binDescriptions,
             models = listOf(result.detectedModel ?: "Custom")
         )
