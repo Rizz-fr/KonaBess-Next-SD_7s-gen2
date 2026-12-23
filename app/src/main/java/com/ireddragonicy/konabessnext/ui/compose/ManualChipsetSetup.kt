@@ -40,6 +40,8 @@ fun ManualChipsetSetupScreen(
     var chipName by remember { mutableStateOf(existingDefinition?.name ?: "Custom Snapdragon Device") }
     var strategy by remember { mutableStateOf(existingDefinition?.strategyType ?: "MULTI_BIN") }
     var maxLevels by remember { mutableStateOf((existingDefinition?.maxTableLevels ?: 15).toString()) }
+    // Voltage level count. Values above 416 (TURBO_L1) are ABOVE STOCK voltage: opt-in only.
+    var levelCountText by remember { mutableStateOf((existingDefinition?.levelCount ?: 480).toString()) }
     var voltagePattern by remember { mutableStateOf(existingDefinition?.voltTablePattern ?: "") }
     var ignoreVoltTable by remember { mutableStateOf(existingDefinition?.ignoreVoltTable ?: false) }
     
@@ -299,6 +301,23 @@ fun ManualChipsetSetupScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         OutlinedTextField(
+            value = levelCountText,
+            onValueChange = { if (it.all { c -> c.isDigit() } && it.length <= 3) levelCountText = it },
+            label = { Text("Voltage level count (1-480)") },
+            supportingText = {
+                Text(
+                    "Above 416 (TURBO_L1) is above stock voltage. It can cause freezes, bootloops or hardware damage. " +
+                        "Back up boot and dtbo first. Use at your own risk.",
+                    color = MaterialTheme.colorScheme.error
+                )
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        OutlinedTextField(
             value = voltagePattern,
             onValueChange = { voltagePattern = it },
             label = { Text(stringResource(R.string.voltage_table_pattern_optional)) },
@@ -328,7 +347,8 @@ fun ManualChipsetSetupScreen(
                         minLevelOffset = existingDefinition?.minLevelOffset ?: 1,
                         voltTablePattern = if (voltagePattern.isBlank()) null else voltagePattern,
                         strategyType = strategy,
-                        levelCount = existingDefinition?.levelCount ?: 480,
+                        levelCount = levelCountText.toIntOrNull()?.coerceIn(1, 480)
+                            ?: existingDefinition?.levelCount ?: 480,
                         levels = existingDefinition?.levels ?: mapOf(),
                         levelPreset = existingDefinition?.levelPreset
                             ?: LevelPresets.inferPreset(existingDefinition?.models?.firstOrNull(), existingDefinition?.levelCount ?: 480),
