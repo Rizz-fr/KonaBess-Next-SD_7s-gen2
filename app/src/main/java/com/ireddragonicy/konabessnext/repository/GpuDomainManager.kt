@@ -418,14 +418,21 @@ class GpuDomainManager @Inject constructor(
         val kgslNode = findNodeByNameOrCompatible(root, "qcom,kgsl-3d0") ?: return emptyList()
         val tables = mutableListOf<GpuBandwidthTable>()
         
-        listOf("qcom,bus-table-ddr", "qcom,bus-table-cnoc").forEach { propName ->
-            val prop = kgslNode.getProperty(propName)
-            if (prop != null) {
-                val bandwidths = parseHexArrayToLongs(prop.originalValue)
-                // Return even if empty, but usually it shouldn't be empty
-                if (bandwidths.isNotEmpty()) {
-                    tables.add(GpuBandwidthTable(propName, bandwidths))
-                }
+        // Collect every "qcom,bus-table-*" property. Some trees use numbered DDR variants
+        // (qcom,bus-table-ddr7 / qcom,bus-table-ddr8) instead of a plain qcom,bus-table-ddr.
+        // DDR tables are listed first, then the rest in DTS order.
+        val busPropNames = kgslNode.properties
+            .map { it.name }
+            .filter { it.startsWith("qcom,bus-table-") }
+            .distinct()
+            .sortedBy { if (it.startsWith("qcom,bus-table-ddr")) 0 else 1 }
+
+        busPropNames.forEach { propName ->
+            val prop = kgslNode.getProperty(propName) ?: return@forEach
+            val bandwidths = parseHexArrayToLongs(prop.originalValue)
+            // Return even if empty, but usually it shouldn't be empty
+            if (bandwidths.isNotEmpty()) {
+                tables.add(GpuBandwidthTable(propName, bandwidths))
             }
         }
         return tables

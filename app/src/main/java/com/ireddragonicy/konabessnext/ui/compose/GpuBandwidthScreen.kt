@@ -275,9 +275,11 @@ private fun parseBandwidthInput(input: String): Long? {
 }
 
 private fun formatBandwidthTableDisplayName(propertyName: String): String {
-    return when (propertyName) {
-        "qcom,bus-table-ddr" -> "DDR Bus Table"
-        "qcom,bus-table-cnoc" -> "CNOC Bus Table"
+    return when {
+        propertyName == "qcom,bus-table-ddr" -> "DDR Bus Table"
+        propertyName == "qcom,bus-table-cnoc" -> "CNOC Bus Table"
+        propertyName.startsWith("qcom,bus-table-ddr") ->
+            "DDR Bus Table " + propertyName.removePrefix("qcom,bus-table-ddr")
         else -> propertyName
     }
 }
