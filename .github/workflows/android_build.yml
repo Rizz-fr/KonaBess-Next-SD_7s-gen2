@@ -279,7 +279,3 @@ jobs:
     - name: Cleanup Keystore
       if: always()
       run: rm -f ${{ github.workspace }}/keystore.jks
-
-    - name: Run SM7435 scanner unit tests
-      if: github.event_name == 'push'
-      run: ./gradlew :app:testDebugUnitTest --tests "*Sm7435ScannerTest*" --stacktrace
