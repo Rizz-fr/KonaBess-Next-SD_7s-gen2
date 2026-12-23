@@ -147,12 +147,29 @@ open class DeviceRepository @Inject constructor(
         // Always persist the definition. Previously it was only saved when the DTS file existed,
         // so edited level counts (e.g. above 416) were lost on the next app start.
         saveCustomDefinition(def)
+        prefs.edit().putInt(levelCountKey(selectedPartition, dtbIndex), def.levelCount).apply()
         if (dtsFile.exists()) {
             _dtsPath = dtsFile.absolutePath
             chipRepository.setCurrentChip(def)
             currentDtb = Dtb(dtbIndex, def, selectedPartition)
             prepared = true
             saveLastChipset(dtbIndex, def.id)
+        }
+    }
+
+    private fun levelCountKey(partition: TargetPartition, dtbId: Int): String =
+        "level_count_${partition.name}_$dtbId"
+
+    /**
+     * Chip definition to use for [dtb]. Scanned definitions always report the detected level count,
+     * so re-applying them would drop a level count saved in Manual Setup. Use the saved value if present.
+     */
+    fun resolveChip(dtb: Dtb): ChipDefinition {
+        val key = levelCountKey(dtb.partition, dtb.id)
+        return if (prefs.contains(key)) {
+            dtb.type.copy(levelCount = prefs.getInt(key, dtb.type.levelCount))
+        } else {
+            dtb.type
         }
     }
 
@@ -492,7 +509,7 @@ open class DeviceRepository @Inject constructor(
         setSelectedPartitionInternal(dtb.partition)
         val importedPath = importedPathMap(dtb.partition)[dtb.id]
         _dtsPath = importedPath ?: File(partitionDir(dtb.partition), "${dtb.id}.dts").absolutePath
-        chipRepository.setCurrentChip(dtb.type)
+        chipRepository.setCurrentChip(resolveChip(dtb))
         currentDtb = dtb
         prepared = (dtb.type.strategyType.isNotEmpty())
         saveLastChipset(dtb.id, dtb.type.id)

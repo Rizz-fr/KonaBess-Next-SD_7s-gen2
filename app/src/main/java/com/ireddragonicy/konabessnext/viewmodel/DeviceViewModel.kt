@@ -598,7 +598,7 @@ class DeviceViewModel @Inject constructor(
     fun selectChipset(dtb: Dtb) {
         repository.chooseTarget(dtb)
         syncPartitionState()
-        chipRepository.setCurrentChip(dtb.type)
+        chipRepository.setCurrentChip(repository.resolveChip(dtb))
         _selectedChipset.value = dtb
         _isPrepared.value = dtb.type.strategyType.isNotEmpty()
         _isFilesExtracted.value = true
@@ -686,7 +686,7 @@ class DeviceViewModel @Inject constructor(
                     _selectedChipset.value = it
                     _isPrepared.value = it.type.strategyType.isNotEmpty()
                     _isFilesExtracted.value = true
-                    chipRepository.setCurrentChip(it.type)
+                    chipRepository.setCurrentChip(repository.resolveChip(it))
                 }
             }
         }
