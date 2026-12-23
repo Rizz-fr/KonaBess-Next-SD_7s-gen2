@@ -144,13 +144,15 @@ open class DeviceRepository @Inject constructor(
 
     fun setCustomChip(def: ChipDefinition, dtbIndex: Int) {
         val dtsFile = importedPathMap()[dtbIndex]?.let { File(it) } ?: File(partitionDir(selectedPartition), "$dtbIndex.dts")
+        // Always persist the definition. Previously it was only saved when the DTS file existed,
+        // so edited level counts (e.g. above 416) were lost on the next app start.
+        saveCustomDefinition(def)
         if (dtsFile.exists()) {
             _dtsPath = dtsFile.absolutePath
             chipRepository.setCurrentChip(def)
             currentDtb = Dtb(dtbIndex, def, selectedPartition)
             prepared = true
             saveLastChipset(dtbIndex, def.id)
-            saveCustomDefinition(def)
         }
     }
 

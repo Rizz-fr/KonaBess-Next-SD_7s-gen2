@@ -616,6 +616,8 @@ class DeviceViewModel @Inject constructor(
         _selectedChipset.value = dtb
         _isPrepared.value = true
         _isFilesExtracted.value = true
+        // Notify observers so open editors re-read the level list of the saved chip.
+        _dataReloadTrigger.value++
         
         // Update the list state so the UI reflects the change
         val currentList = repository.dtbs.toMutableList()
