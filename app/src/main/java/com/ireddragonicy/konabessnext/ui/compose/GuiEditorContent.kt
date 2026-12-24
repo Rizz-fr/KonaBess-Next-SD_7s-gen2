@@ -49,6 +49,12 @@ fun GuiEditorContent(
 
     val currentChip = sharedViewModel.currentChip.collectAsState().value
 
+    // The DTB being edited. Manual Setup must save under this index; it used to be hard-coded to 0,
+    // so a level count set while editing DTB 5 was stored for DTB 0 and lost on the next chip reset.
+    val selectedChipset by deviceViewModel.selectedChipset.collectAsState()
+    val activeChipset = selectedChipset?.takeIf { it.partition == selectedPartition }
+    val activeDtbId = activeChipset?.id ?: 0
+
     val dtboNavViewModel: com.ireddragonicy.konabessnext.viewmodel.dtbo.DtboNavViewModel = androidx.hilt.navigation.compose.hiltViewModel()
     val displayNavStep by dtboNavViewModel.currentStep.collectAsState()
 
@@ -75,11 +81,13 @@ fun GuiEditorContent(
         Dialog(onDismissRequest = { showManualSetup = false }) {
             Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
                 ManualChipsetSetupScreen(
-                    dtbIndex = 0,
+                    dtbIndex = activeDtbId,
                     autoStartScan = launchWithAutoScan,
-                    onDeepScan = { deviceViewModel.performManualScan(0) },
+                    // Prefill from the chip in use, so the count shows its real value (not the 480 default).
+                    existingDefinition = currentChip,
+                    onDeepScan = { deviceViewModel.performManualScan(activeDtbId) },
                     onSave = { def ->
-                        deviceViewModel.saveManualDefinition(def, 0)
+                        deviceViewModel.saveManualDefinition(def, activeDtbId)
                         sharedViewModel.loadData()
                         showManualSetup = false
                     },

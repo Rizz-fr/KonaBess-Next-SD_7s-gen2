@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ireddragonicy.konabessnext.R
+import com.ireddragonicy.konabessnext.core.editor.LevelOperations
 import com.ireddragonicy.konabessnext.model.Level
 import com.ireddragonicy.konabessnext.utils.ChipStringHelper
 import com.ireddragonicy.konabessnext.utils.DtsHelper
@@ -69,8 +70,9 @@ fun GpuParamEditor(
                     com.ireddragonicy.konabessnext.utils.FrequencyFormatter.format(context, hz)
                 } else if (name == "qcom,level" || name == "qcom,cx-level") {
                     val lvl = if (rawValue.startsWith("0x")) java.lang.Long.decode(rawValue) else rawValue.toLong()
-                    val idx = com.ireddragonicy.konabessnext.core.editor.LevelOperations.levelint2int(lvl, levelValues)
-                    levelStrings.getOrNull(idx) ?: rawValue
+                    // levelint2str falls back to the raw number, so a value outside the list (e.g. 432)
+                    // is shown as 432 instead of being mapped to index 0 (level 1).
+                    LevelOperations.levelint2str(lvl, levelValues, levelStrings)
                 } else if (rawValue.startsWith("0x")) {
                     // Try to convert generic hex to nice decimal if short
                     val longVal = java.lang.Long.decode(rawValue)
@@ -219,6 +221,11 @@ fun EditParamSheetContent(
     val context = LocalContext.current
     val isVoltage = param.rawName == "qcom,level" || param.rawName == "qcom,cx-level"
     val isFrequency = param.rawName == "qcom,gpu-freq"
+    // Picker list widened to include the parameter's current value, so a level above the chip's table
+    // (e.g. 432 on a 416 table) is selectable and is never replaced by level 1 on save.
+    val voltageTable = remember(levelStrings, levelValues, param.rawValue) {
+        LevelOperations.extendLevelTable(levelStrings, levelValues, parseLevelRawValue(param.rawValue))
+    }
     
     Column(
         modifier = Modifier
@@ -244,7 +251,7 @@ fun EditParamSheetContent(
         Spacer(Modifier.height(24.dp))
 
         if (isVoltage) {
-            VoltageSelector(param, onSave, levelStrings, levelValues)
+            VoltageSelector(param, onSave, voltageTable.labels, voltageTable.values)
         } else if (isFrequency) {
             FrequencyEditor(param, onSave)
         } else {
@@ -860,6 +867,11 @@ fun OppVoltageEditableCard(
         }
     }
     
+    // Picker list widened to include the current voltage when it sits above the chip's table.
+    val pickerTable = remember(oppVoltage, levelStrings, levelValues) {
+        LevelOperations.extendLevelTable(levelStrings, levelValues, oppVoltage)
+    }
+
     // Voltage selection bottom sheet
     if (showSheet) {
         ModalBottomSheet(
@@ -868,8 +880,8 @@ fun OppVoltageEditableCard(
         ) {
             OppVoltageSelectorContent(
                 currentVolt = oppVoltage,
-                levelStrings = levelStrings,
-                levelValues = levelValues,
+                levelStrings = pickerTable.labels,
+                levelValues = pickerTable.values,
                 onSave = { newVolt ->
                     onUpdateVoltage(newVolt)
                     showSheet = false
@@ -1215,6 +1227,13 @@ fun OppVoltageSelectorContent(
 
         Spacer(Modifier.height(8.dp))
     }
+}
+
+/** Parses a raw DTS value (decimal or 0x-hex) to Long. Returns -1 when it cannot be parsed. */
+private fun parseLevelRawValue(value: String): Long = try {
+    if (value.startsWith("0x")) java.lang.Long.decode(value) else value.toLong()
+} catch (e: Exception) {
+    -1L
 }
 
 /**

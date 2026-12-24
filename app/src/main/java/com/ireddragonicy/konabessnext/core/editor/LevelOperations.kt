@@ -262,4 +262,32 @@ object LevelOperations {
         }
         return value.toString()
     }
+
+    /** Highest voltage level the picker offers. Values above the chip's stock table are opt-in. */
+    const val MAX_PICKER_LEVEL = 480L
+
+    /**
+     * Returns a picker list that contains [required]. The list is the dense range 1..N, so a value
+     * above N (for example 432 on a chip whose table ends at 416) is appended as plain numbers, up to
+     * [MAX_PICKER_LEVEL]. A value already in the list, a value at or below N, and a value above the
+     * cap all return the list unchanged. Without this, a raw value outside the list was looked up as
+     * index 0 and shown or saved as level 1.
+     */
+    @JvmStatic
+    fun extendLevelTable(labels: Array<String>, values: IntArray, required: Long): LevelPickerTable {
+        if (values.any { it.toLong() == required }) return LevelPickerTable(labels, values)
+        val maxValue = values.maxOfOrNull { it.toLong() } ?: 0L
+        if (required <= maxValue || required > MAX_PICKER_LEVEL) return LevelPickerTable(labels, values)
+        val extra = (required - maxValue).toInt()
+        val newValues = IntArray(values.size + extra) { i ->
+            if (i < values.size) values[i] else (maxValue + (i - values.size) + 1).toInt()
+        }
+        val newLabels = Array(newValues.size) { i ->
+            if (i < labels.size) labels[i] else newValues[i].toString()
+        }
+        return LevelPickerTable(newLabels, newValues)
+    }
 }
+
+/** A voltage picker list: [labels] and [values] are parallel arrays of the same length. */
+class LevelPickerTable(val labels: Array<String>, val values: IntArray)

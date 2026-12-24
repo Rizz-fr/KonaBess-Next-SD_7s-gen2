@@ -612,7 +612,8 @@ class DeviceViewModel @Inject constructor(
     fun saveManualDefinition(def: ChipDefinition, dtbIndex: Int) {
         repository.setCustomChip(def, dtbIndex)
         chipRepository.setCurrentChip(def)
-        val dtb = Dtb(dtbIndex, def)
+        // Keep the partition of the DTB being edited; Dtb's default partition would otherwise differ.
+        val dtb = Dtb(dtbIndex, def, _selectedPartition.value)
         _selectedChipset.value = dtb
         _isPrepared.value = true
         _isFilesExtracted.value = true
