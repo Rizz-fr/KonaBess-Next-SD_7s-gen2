@@ -260,7 +260,7 @@ object LevelOperations {
                 return if (i < strings.size) strings[i] else value.toString()
             }
         }
-        return value.toString()
+        return com.ireddragonicy.konabessnext.model.LevelPresets.extendedLabel(value)
     }
 
     /** Highest voltage level the picker offers. Values above the chip's stock table are opt-in. */
@@ -283,7 +283,7 @@ object LevelOperations {
             if (i < values.size) values[i] else (maxValue + (i - values.size) + 1).toInt()
         }
         val newLabels = Array(newValues.size) { i ->
-            if (i < labels.size) labels[i] else newValues[i].toString()
+            if (i < labels.size) labels[i] else com.ireddragonicy.konabessnext.model.LevelPresets.extendedLabel(newValues[i].toLong())
         }
         return LevelPickerTable(newLabels, newValues)
     }

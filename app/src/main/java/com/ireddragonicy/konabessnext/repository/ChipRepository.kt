@@ -36,8 +36,14 @@ open class ChipRepository @Inject constructor() : ChipRepositoryInterface {
         val c = _currentChip.value ?: return emptyArray()
         val size = c.levelCount
         val resolved = c.resolvedLevels
+        // Levels above a preset's own table get their names (e.g. 432 = TURBO_L2). Stock labels are unchanged.
+        val topNamedIndex = resolved.keys.maxOrNull() ?: -1
         return Array(size) { i ->
-            resolved[i] ?: (i + 1).toString()
+            resolved[i] ?: if (resolved.isNotEmpty() && i > topNamedIndex) {
+                com.ireddragonicy.konabessnext.model.LevelPresets.extendedLabel((i + 1).toLong())
+            } else {
+                (i + 1).toString()
+            }
         }
     }
 }

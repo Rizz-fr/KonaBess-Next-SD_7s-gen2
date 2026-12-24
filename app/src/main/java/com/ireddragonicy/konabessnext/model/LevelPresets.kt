@@ -171,6 +171,24 @@ object LevelPresets {
     /** All available preset names. */
     val availablePresets: Set<String> get() = REGISTRY.keys
 
+    /** Level names keyed by value (index + 1), from the KALAMA and SUN tables. */
+    private val NAMES_BY_VALUE: Map<Int, String> by lazy {
+        val names = HashMap<Int, String>()
+        for (preset in listOf(KALAMA_480, SUN_480)) {
+            for ((index, label) in preset) names.putIfAbsent(index + 1, label)
+        }
+        names
+    }
+
+    /**
+     * Label for a level value above a preset's own table, e.g. 432 → "432 - TURBO_L2".
+     * Falls back to the plain number when no name is known.
+     */
+    fun extendedLabel(value: Long): String {
+        val name = if (value in 0L..Int.MAX_VALUE.toLong()) NAMES_BY_VALUE[value.toInt()] else null
+        return name ?: value.toString()
+    }
+
     // ── Smart Inference ───────────────────────────────────────
 
     /**
